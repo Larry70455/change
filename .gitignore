@@ -7,3 +7,5 @@ Takeout/
 __pycache__/
 *.pyc
 *.xml
+video/cache/
+video/out/
