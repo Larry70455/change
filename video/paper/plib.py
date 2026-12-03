@@ -7,12 +7,12 @@ import skia
 from lib import (W, H, AC, SAFE_R, SAFE_B, clamp, lerp, prog, smooth, eo3, ei3, eio, eback, eelastic, mixc, key, font, text_w,
                  C4, P, seg, circle, rrect, rect, arc, trim, xform, mat, noise1, Scene, rot3, proj)
 
-PAPER = (246, 239, 224)     # cream stock
-PAPERW = (253, 250, 243)    # white paper cut-outs
-INK = (26, 26, 42)          # blue-black ink
-CORAL = (236, 74, 52)       # spot ink 1: the accent
-YELLOW = (250, 194, 58)     # spot ink 2
-BLUE = (34, 78, 228)        # spot ink 3: reserved for the word "blue" (and the colour shift after it)
+PAPER = (40, 32, 70)     # cream stock
+PAPERW = (238, 230, 248)    # white paper cut-outs
+INK = (14, 10, 28)          # blue-black ink
+CORAL = (226, 40, 74)       # spot ink 1: the accent
+YELLOW = (140, 86, 228)     # spot ink 2
+BLUE = (40, 112, 244)        # spot ink 3: reserved for the word "blue" (and the colour shift after it)
 CX, CY = 470, 1150          # art centre
 
 class PFx:

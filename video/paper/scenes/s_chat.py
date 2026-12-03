@@ -14,7 +14,7 @@ class Chat(Scene):
         if v == 2: self.t_send = self.wt("too", default=self.end - 0.6) + 0.1
     def phone(self, fx, t, px, py, pw, ph, d):
         body = rrect(px, py, pw, ph, 46); piece(fx, body, PAPERW, d, 2, 6.5, 1.3, shadow=(13, 15), mul=False, off=(0, 0))
-        scr = rrect(px + 20, py + 22, pw - 40, ph - 44, 30); fill(fx, scr, PAPER, d, 0.8, 3, False); ink(fx, scr, INK, 0.5 * d, 2.5, 0.8, 4)
+        scr = rrect(px + 20, py + 22, pw - 40, ph - 44, 30); fill(fx, scr, (226, 218, 240), d, 0.8, 3, False); ink(fx, scr, INK, 0.5 * d, 2.5, 0.8, 4)
         fx.cm.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(px + pw / 2 - 40, py + 34, 80, 12), 6, 6), paint(INK, 0.8 * d))
     def draw(self, fx, t):
         v = self.variant; px, py, pw, ph = 270, 800, 400, 690
@@ -35,18 +35,18 @@ class Chat(Scene):
         else: k = int(n * (1 - eio(prog(t, self.t_del, self.t_del + 0.8))))
         s = self.msg[:k]; rows, cur = [], ""
         for wd in s.split(" "):
-            if len(cur) + len(wd) + (1 if cur else 0) > 20: rows.append(cur); cur = wd
+            if len(cur) + len(wd) + (1 if cur else 0) > 21: rows.append(cur); cur = wd
             else: cur = (cur + " " + wd) if cur else wd
         rows.append(cur); sent = v == 2 and t >= self.t_send
         if s and not (sent and t > self.t_send + 0.45):
-            hgt = 32 * len(rows) + 26; by = py + 380; bx = px + pw - 36 - 310
+            hgt = 30 * len(rows) + 28; by = py + 250; bx = px + pw - 36 - 310
             fx.cm.save()
             if sent:   # the bubble folds up and flies off as a paper plane
                 kk = prog(t, self.t_send, self.t_send + 0.45); fx.cm.translate(310 * kk * 1.2, -380 * kk * kk); fx.cm.rotate(-25 * kk); fx.cm.scale(1 - 0.5 * kk, 1 - 0.3 * kk)
             piece(fx, rrect(bx, by, 310, hgt, 20), CORAL, 1, 8, 4.5, 1.0, shadow=(6, 7), mul=False, off=(0, 0))
             for i, r_ in enumerate(rows):
                 last = i == len(rows) - 1 and not sent
-                ptxt(fx, r_ + ("▌" if last and int(t * 3) % 2 == 0 else ""), bx + 16, by + 36 + 32 * i, "mono", 21, PAPERW, 1.0, clampsafe=False)
+                ptxt(fx, r_ + ("▌" if last and int(t * 3) % 2 == 0 else ""), bx + 18, by + 36 + 30 * i, "mono", 20, PAPERW, 1.0, clampsafe=False)
             fx.cm.restore()
         sx, sy = px + pw - 36 - 110, py + ph - 108; bob = 7 * math.sin(step12(t) * 4)
         fx.cm.drawPath(wob(rrect(px + 36, sy, pw - 72 - 124, 56, 28), 0.8, 9, fx.f), paint(INK, 0.45 * d, 2.4, fill=False))
@@ -56,7 +56,7 @@ class Chat(Scene):
             ptxt(fx, "▼", sx + 55, sy - 16 + bob, "mono", 26, CORAL, 0.95 * d, "c", clampsafe=False)
         else:
             e = eo3(prog(t, self.t_send, self.t_send + 0.3)); piece(fx, rrect(sx, sy, 110, 56, 28), INK, 1, 11, 4, 0.8, shadow=None, mul=False, off=(0, 0)); ptxt(fx, "SENT", sx + 55, sy + 36, "mono", 21, PAPERW, 1, "c", clampsafe=False)
-            ptxt(fx, "delivered", px + pw - 44, py + 380 + 32 * len(rows) + 62, "mono", 17, INK, 0.7 * e, "r", clampsafe=False)
+            ptxt(fx, "delivered", px + pw - 44, py + 250 + 30 * len(rows) + 56, "mono", 17, INK, 0.7 * e, "r", clampsafe=False)
         fx.cm.restore()
         if sent:
             burst(fx, sx + 55, sy + 28, self.t_send, t, 12, 60, 150, CORAL, 0.4, 5, 2)

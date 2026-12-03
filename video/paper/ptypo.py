@@ -91,9 +91,9 @@ class LineText:
         if i == self.blue_i:
             hold, span = self.blue_timing(dur); u = smooth((age - hold) / span)
             base = BLUE if not self.blue_dim else mixc(PAPER, BLUE, 0.72)
-            return mixc(PAPERW, INK, u), base, 1 - u
+            return mixc(PAPERW, (130, 175, 255), u), base, 1 - u
         if i == self.key_i: return PAPERW, CORAL, 1.0
-        return INK, None, 0.0
+        return PAPERW, None, 0.0
 
     def draw(self, fx, t, fade=1.0, hook=None, bar=0.0):
         if "text" in fx.mute or fade <= 0.003: return

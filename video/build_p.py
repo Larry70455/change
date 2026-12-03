@@ -175,6 +175,7 @@ class Renderer:
         u = sc.u(t); ts = step12(t)               # camera moves on twos, like an animation stand
         v = sc.variant if isinstance(sc.variant, int) else {"115": 0, "230a": 0, "230b": 1, "230c": 2}.get(sc.variant, 0)
         zoom = (1.0 + 0.045 * u) if v % 2 == 0 else (1.045 - 0.045 * u)
+        zoom *= 1.0 + 0.06 * math.exp(-max(u * sc.dur, 0) / 0.22)           # each new scene settles in from a slight push
         b, _ = beat(t, 8.0); zoom += 0.012 * b                        # the whole picture thumps on the beat
         sh = getattr(sc, "shake", None); amp = sh(t) if sh else 0.0
         ox, oy = shake_cam(amp, t) if amp > 0.2 else (0.0, 0.0)
@@ -208,7 +209,7 @@ class Renderer:
                     if ent: p.addRect(skia.Rect.MakeXYWH(-10, j * h - 1, (W + 20) * e, h + 2))
                     else: p.addRect(skia.Rect.MakeXYWH(W + 10 - (W + 20) * e, j * h - 1, (W + 20) * e, h + 2))
                 return p
-            for ext, cc, edge in ((min(1.0, c * 1.14), PANELS[(k + 2) % len(PANELS)], False), (c, PANELS[k % len(PANELS)], True)):
+            for ext, cc, edge in ((min(1.0, c * 1.30), PANELS[(k + 4) % len(PANELS)], False), (min(1.0, c * 1.15), PANELS[(k + 2) % len(PANELS)], False), (c, PANELS[k % len(PANELS)], True)):
                 if ext <= 0.002: continue
                 path = shape(ext); fx.cm.drawPath(path, _paint(cc, 1.0))
                 if edge: fx.cm.drawPath(path, _paint(INK, 0.9, 6, fill=False))
@@ -216,10 +217,10 @@ class Renderer:
     def hud(self, fx, t, sc):
         """just the title and a hand-inked progress line"""
         if "hud" in fx.mute: return
-        ptxt(fx, "Half Past Two", 70, 124, "serif", 40, INK, 0.85)
+        ptxt(fx, "Half Past Two", 70, 124, "serif", 40, PAPERW, 0.85)
         x0, x1, y = 70, 880, 1512; px = lerp(x0, x1, t / DURATION)
-        fx.cm.drawPath(wob(seg(x0, y, x1, y), 1.0, 2, fx.f, 30), paint(INK, 0.22, 2.5, fill=False))
-        fx.cm.drawPath(wob(seg(x0, y, px, y), 1.2, 3, fx.f, 20), paint(INK, 0.9, 3.5, fill=False))
+        fx.cm.drawPath(wob(seg(x0, y, x1, y), 1.0, 2, fx.f, 30), paint(PAPERW, 0.22, 2.5, fill=False))
+        fx.cm.drawPath(wob(seg(x0, y, px, y), 1.2, 3, fx.f, 20), paint(PAPERW, 0.9, 3.5, fill=False))
         dot(fx, px, y, 9, CORAL, 1.0); fx.cm.drawCircle(px, y, 9, paint(INK, 1, 2.6, fill=False))
 
 # ------------------------------------------------------------------ driver

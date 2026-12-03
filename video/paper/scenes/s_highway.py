@@ -30,6 +30,8 @@ class Highway(Scene):
                 if abs(x - CX) < 440: pole(fx, x, y, 30 + 340 * zz, 1, k + sd)
         # the car ahead: tail lights pulse on the beat, lane sway
         cx_ = CX + 30 * math.sin(u * 1.4); cy_ = 1390 + 4 * math.sin(u * 17)
+        fx.cm.drawOval(skia.Rect.MakeLTRB(cx_ - 84, cy_ + 30, cx_ + 84, cy_ + 58), paint(INK, 0.9))
+        for sd in (-1, 1): piece(fx, rrect(cx_ + sd * 52 - 14, cy_ + 28, 28, 22, 6), INK, 1, 9, 3, 0.5, shadow=None, mul=False, off=(0, 0))
         piece(fx, rrect(cx_ - 70, cy_ - 30, 140, 74, 18), CORAL, 1, 3, 4.5, 1.0, shadow=(7, 8), mul=False, off=(0, 0)); piece(fx, P([(cx_ - 50, cy_ - 30), (cx_ - 36, cy_ - 62), (cx_ + 36, cy_ - 62), (cx_ + 50, cy_ - 30)], True), PAPERW, 1, 4, 4, 0.8, shadow=None, mul=False, off=(0, 0))
         for sd in (-1, 1): dot(fx, cx_ + sd * 48, cy_ + 12, 11 + 4 * b, YELLOW); ink(fx, circle(cx_ + sd * 48, cy_ + 12, 11), INK, 1, 3, 0.4, sd)
         for i in range(10):    # speed streaks at the edges
@@ -42,14 +44,15 @@ class Highway(Scene):
         for j, (cc, amp, spd, base_) in enumerate(((CORAL, 130, 0.12, 1290), (INK, 90, 0.35, 1355), (CORAL, 50, 0.7, 1385))):
             off = sp * spd; pts = [(30 + 880 * i / 44, base_ - amp * (0.5 + 0.5 * math.sin((30 + 880 * i / 44 + off) / (190 - j * 45)))) for i in range(45)]
             piece(fx, P(pts + [(910, gy), (30, gy)], True), cc, 1, j, 5, 1.0, shadow=None, mul=False, off=(0, 0))
-        fx.cm.drawRect(skia.Rect.MakeLTRB(30, gy, 910, 1500), paint(INK, 1))
+        fx.cm.drawRect(skia.Rect.MakeLTRB(30, gy, 910, 1500), paint((34, 26, 62), 1)); fx.cm.drawLine(30, gy, 910, gy, paint(PAPERW, 0.5, 4, fill=False))
         for k in range(9):
             x = 30 + ((k * 130 - sp) % 1170) - 40
             if 40 < x < 880: fx.cm.drawRect(skia.Rect.MakeXYWH(x, gy + 48, 70, 12), paint(PAPERW, 0.95))
         for k in range(3):
             x = 30 + ((k * 420 - sp * 1.7) % 1260) - 120
             if 60 < x < 860: pole(fx, x, gy, 300, 1, k)
-        bo = 5 * math.sin(u * 14) + 3 * b; cx, cy = 400, gy - 102 + bo
+        bo = 5 * math.sin(u * 14) + 3 * b; cx, cy = 400, gy - 40 + bo
+        fx.cm.drawOval(skia.Rect.MakeLTRB(cx - 230, gy + 40, cx + 230, gy + 70), paint(INK, 0.8))
         fx.cm.save(); fx.cm.translate(cx, cy + 60); fx.cm.rotate(-1.2 * math.sin(u * 14)); fx.cm.translate(-cx, -cy - 60)
         body = P([(cx - 195, cy + 20), (cx - 195, cy - 30), (cx - 100, cy - 42), (cx - 60, cy - 105), (cx + 80, cy - 105), (cx + 130, cy - 42), (cx + 195, cy - 30), (cx + 195, cy + 20)], True)
         piece(fx, body, CORAL, 1, 5, 6, 1.0, shadow=(9, 10), mul=False); piece(fx, P([(cx - 50, cy - 94), (cx + 70, cy - 94), (cx + 112, cy - 44), (cx - 86, cy - 44)], True), PAPERW, 1, 6, 4, 0.8, shadow=None, mul=False, off=(0, 0))
@@ -59,7 +62,7 @@ class Highway(Scene):
             for q in range(4): fx.cm.drawLine(wx, cy + 28, wx + 20 * math.cos(a + q * 1.57), cy + 28 + 20 * math.sin(a + q * 1.57), paint(INK, 1, 4, fill=False))
         fx.cm.restore()
         for i in range(9):      # dust puffs
-            ph = ((u * 1.6 + i / 9) % 1.0); px_ = cx - 220 - 330 * ph; py_ = gy - 20 - 40 * ph + 6 * math.sin(i); dot(fx, px_, py_, 14 + 34 * ph, PAPERW, 0.85 * (1 - ph)); fx.cm.drawCircle(px_, py_, 14 + 34 * ph, paint(INK, 0.5 * (1 - ph), 3, fill=False))
+            ph = ((u * 1.6 + i / 9) % 1.0); px_ = cx - 220 - 330 * ph; py_ = gy + 30 - 40 * ph + 6 * math.sin(i); dot(fx, px_, py_, 14 + 34 * ph, PAPERW, 0.85 * (1 - ph)); fx.cm.drawCircle(px_, py_, 14 + 34 * ph, paint(INK, 0.5 * (1 - ph), 3, fill=False))
         for j in range(4):
             bx_ = ((u * 70 + j * 240) % 1050) - 80; by_ = 880 + 40 * j + 16 * math.sin(u * 2 + j); w_ = 14 * math.sin(u * 10 + j); ink(fx, P([(bx_ - 20, by_ + w_ * 0.6), (bx_, by_ - w_ * 0.3), (bx_ + 20, by_ + w_ * 0.6)]), INK, 0.8, 4, 0.6, j)
     def top(self, fx, t):
