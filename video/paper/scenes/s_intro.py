@@ -35,9 +35,6 @@ class Intro(Scene):
             p = skia.Paint(AntiAlias=True); p.setColor4f(C4(c, ta)); fx.cm.drawString(s, 470 - w / 2, y + 12 * (1 - ta), f, p)
             if c == CORAL: fx.cm.drawPath(wob(seg(470 - w / 2, y + 28, 470 + w / 2, y + 28), 3, 7, fx.f, 20), _p(INK, 0.9 * ta * tw, 6))
             if fx.log is not None: fx.log.append(("text", s, 470 - w / 2, y - size * .8, 470 + w / 2, y + size * .2))
-        msg = "> track 01 / 1:15 a.m."
-        n = int(len(msg) * prog(u, 3.0, 6.0))
-        ptxt(fx, msg[:n] + ("_" if int(t * 2) % 2 == 0 else " "), 110, 600, "mono", 26, INK, 0.7 * (1 - smooth(prog(t, self.end - 0.9, self.end - 0.2))), layer="text")
     def tags(self, t): return [("clock", "01:15")]
 
 def _p(c, a, w): return paint(c, a, w, fill=False)

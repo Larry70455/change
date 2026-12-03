@@ -211,29 +211,13 @@ class Renderer:
                 if edge: fx.cm.drawPath(path, _paint(INK, 0.9, 6, fill=False))
 
     def hud(self, fx, t, sc):
+        """just the title and a hand-inked progress line"""
         if "hud" in fx.mute: return
-        ptxt(fx, "HALF PAST TWO", 70, 118, "mono", 20, INK, 0.8)
-        ptxt(fx, f"track 01  {int(t//60):02d}:{t%60:05.2f} / 02:57", 70, 144, "mono", 16, INK, 0.5)
-        sec = self.tl.section_at(t); w = text_w("mono", 20, sec) + 28
-        fx.cm.save(); fx.cm.translate(880 - w / 2, 112); fx.cm.rotate(-2.5)
-        fx.cm.drawPath(wob(rect(-w / 2, -22, w, 34), 1.0, 5, fx.f), _paint(CORAL, 0.95, 3, fill=False, mul=True)); fx.cm.restore()
-        ptxt(fx, sec, 880 - w / 2, 118, "mono", 20, CORAL, 0.95, "c")
-        bi = int(np.searchsorted(self.beats, t, side="right"))
-        ph = (t - self.beats[max(bi - 1, 0)]) / max(self.beats[min(bi, len(self.beats) - 1)] - self.beats[max(bi - 1, 0)], 0.1)
-        ptxt(fx, f"{BEATS['bpm']:.0f} bpm  beat {bi:03d}", 880, 144, "mono", 16, INK, 0.5, "r")
-        # progress line with section ticks + a coral pin that pulses on the beat
-        x0, x1, y = 70, 880, 1512
-        fx.cm.drawLine(x0, y, x1, y, _paint(INK, 0.28, 2, fill=False))
-        fx.cm.drawPath(wob(seg(x0, y, lerp(x0, x1, t / DURATION), y), 1.2, 2, fx.f, 20), _paint(INK, 0.9, 3.2, fill=False))
-        for s_, n in self.tl.sec_start: fx.cm.drawLine(lerp(x0, x1, s_ / DURATION), y - 8, lerp(x0, x1, s_ / DURATION), y + 8, _paint(INK, 0.5, 2, fill=False))
-        dot(fx, lerp(x0, x1, t / DURATION), y, 7 + 4 * (1 - ph) ** 3, CORAL, 1.0); fx.cm.drawCircle(lerp(x0, x1, t / DURATION), y, 7 + 4 * (1 - ph) ** 3, _paint(INK, 1, 2.2, fill=False))
-        # registration marks at the corners of the art field
-        for rx, ry in ((70, 790), (880, 790), (70, 1490), (880, 1490)):
-            fx.cm.drawCircle(rx, ry, 11, _paint(INK, 0.5, 1.6, fill=False)); fx.cm.drawLine(rx - 18, ry, rx + 18, ry, _paint(INK, 0.5, 1.6, fill=False)); fx.cm.drawLine(rx, ry - 18, rx, ry + 18, _paint(INK, 0.5, 1.6, fill=False))
-        tags = [("scene", sc.label or sc.name)] + sc.tags(t)
-        for i, (k_, v_) in enumerate(tags[:4]):
-            col, row = divmod(i, 2)
-            ptxt(fx, f"{k_}: {v_}".lower(), 70 if col == 0 else 880, 172 + row * 22, "mono", 15, INK, 0.45, "l" if col == 0 else "r")
+        ptxt(fx, "Half Past Two", 70, 124, "serif", 40, INK, 0.85)
+        x0, x1, y = 70, 880, 1512; px = lerp(x0, x1, t / DURATION)
+        fx.cm.drawPath(wob(seg(x0, y, x1, y), 1.0, 2, fx.f, 30), paint(INK, 0.22, 2.5, fill=False))
+        fx.cm.drawPath(wob(seg(x0, y, px, y), 1.2, 3, fx.f, 20), paint(INK, 0.9, 3.5, fill=False))
+        dot(fx, px, y, 9, CORAL, 1.0); fx.cm.drawCircle(px, y, 9, paint(INK, 1, 2.6, fill=False))
 
 # ------------------------------------------------------------------ driver
 _R = None; _OUT = None; _FPS = 30; _FADEIN = 0.0; _TOFF = 0.0

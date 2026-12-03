@@ -134,8 +134,7 @@ class LineText:
             else:
                 pp = skia.Paint(AntiAlias=True); pp.setColor4f(C4(col, a)); cv.drawString(s, -it["w"] / 2, size * 0.3, f, pp)
             cv.restore()
-        if TREAT[self.treat] is TREAT["mono"] and lastvis >= 0 and not getattr(fx, "nocursor", False):
-            self._cursor(fx, t, lastvis, fade)
+        pass
 
     def _block(self, cv, s, f, w, size, col, a, t, i):
         """sign-painter lettering: solid coral extrusion, white paper face, ink outline"""
@@ -157,6 +156,7 @@ class LineText:
         if fx.log is not None: fx.log.append(("text", "cursor", x, y, x + self.size * .55, y + self.size * .95))
 
     def draw_prompt(self, fx, fade):
+        return
         if self.treat != "mono": return
         for r, idxs in enumerate(self.rows):
             if self.words[idxs[0]]["start"] > fx.t: continue
