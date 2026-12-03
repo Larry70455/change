@@ -19,14 +19,17 @@ class Chat(Scene):
     def draw(self, fx, t):
         v = self.variant; px, py, pw, ph = 270, 800, 400, 690
         if v == 1: return self.voicemail(fx, t)
-        d = eo3(prog(t, self.start, self.start + 0.6)); pop = 0.9 + 0.1 * eback(prog(t, self.start, self.start + 0.45))
-        fx.cm.save(); fx.cm.translate(px + pw / 2, py + ph); fx.cm.scale(pop, pop); fx.cm.translate(-px - pw / 2, -py - ph)
+        d = eo3(prog(t, self.start, self.start + 0.6)); pop = 1.0
+        fx.cm.save(); fx.cm.translate(px + pw / 2, py + ph + (1 - spr(t - self.start, 10, 5)) * 420); fx.cm.rotate(1.6 * math.sin(t * 1.3) + (1 - d) * 6); fx.cm.translate(-px - pw / 2, -py - ph)
         self.phone(fx, t, px, py, pw, ph, d)
         ptxt(fx, "‹ HIM", px + 44, py + 100, "mono", 22, INK, 0.9 * d); fx.cm.drawLine(px + 30, py + 118, px + pw - 30, py + 118, paint(INK, 0.3 * d, 2, fill=False))
         ta = self.start + 0.35 if v < 2 else self.start + 0.1; a = eo3(prog(t, ta, ta + 0.35))
         if a > 0:
             s = IN[v]; w = text_w("mono", 21, s) + 40
             piece(fx, rrect(px + 36, py + 136 + 14 * (1 - a), w, 50, 20), PAPERW, a, 5, 3.5, 0.8, shadow=(5, 6), mul=False, off=(0, 0)); ptxt(fx, s, px + 56, py + 170 + 14 * (1 - a), "mono", 21, INK, a)
+        # three bouncing dots while 'he' types
+        if t < self.t_del and (t - ta) > 0.2 and t < self.t0 + 0.7:
+            for q in range(3): dot(fx, px + 70 + q * 22, py + 210 + 5 * math.sin(t * 10 - q), 6, INK, 0.7)
         n = len(self.msg)
         if t < self.t_del: k = int(n * eo3(prog(t, self.t0, self.t_type1))) if v < 2 else int(n * prog(t, self.t0 + 0.5, self.t_type1))
         else: k = int(n * (1 - eio(prog(t, self.t_del, self.t_del + 0.8))))
@@ -55,7 +58,15 @@ class Chat(Scene):
             e = eo3(prog(t, self.t_send, self.t_send + 0.3)); piece(fx, rrect(sx, sy, 110, 56, 28), INK, 1, 11, 4, 0.8, shadow=None, mul=False, off=(0, 0)); ptxt(fx, "SENT", sx + 55, sy + 36, "mono", 21, PAPERW, 1, "c", clampsafe=False)
             ptxt(fx, "delivered", px + pw - 44, py + 380 + 32 * len(rows) + 62, "mono", 17, INK, 0.7 * e, "r", clampsafe=False)
         fx.cm.restore()
-        if sent: burst(fx, sx + 55, sy + 28, self.t_send, t, 12, 60, 150, CORAL, 0.4, 5, 2)
+        if sent:
+            burst(fx, sx + 55, sy + 28, self.t_send, t, 12, 60, 150, CORAL, 0.4, 5, 2)
+            pk = prog(t, self.t_send + 0.3, self.t_send + 2.6)       # the folded message flies off as a paper plane along an arc with a dotted trail
+            if 0 < pk < 1:
+                def pos(q): return (lerp(520, 1000, q), lerp(1000, 760, q) - 260 * math.sin(q * math.pi) * (1 - q * 0.3))
+                for q in range(14):
+                    qq = max(pk - q * 0.03, 0); x_, y_ = pos(qq); dot(fx, x_ - 10, y_ + 6, 5 * (1 - q / 14), INK, 0.7 * (1 - q / 14))
+                x_, y_ = pos(pk); xn, yn = pos(min(pk + 0.02, 1)); ang = math.degrees(math.atan2(yn - y_, xn - x_))
+                fx.cm.save(); fx.cm.translate(x_, y_); fx.cm.rotate(ang); piece(fx, P([(40, 0), (-44, -26), (-20, 0), (-44, 26)], True), PAPERW, 1, 4, 3.5, 0.6, shadow=(6, 8), mul=False, off=(0, 0)); fx.cm.drawLine(-20, 0, 40, 0, paint(INK, 0.6, 2.5, fill=False)); fx.cm.restore()
     def voicemail(self, fx, t):
         px, py, pw, ph = 270, 800, 400, 690; u = t - self.start; d = eo3(prog(u, 0, 0.6))
         self.phone(fx, t, px, py, pw, ph, d)

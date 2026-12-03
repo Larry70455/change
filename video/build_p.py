@@ -175,7 +175,10 @@ class Renderer:
         u = sc.u(t); ts = step12(t)               # camera moves on twos, like an animation stand
         v = sc.variant if isinstance(sc.variant, int) else {"115": 0, "230a": 0, "230b": 1, "230c": 2}.get(sc.variant, 0)
         zoom = (1.0 + 0.045 * u) if v % 2 == 0 else (1.045 - 0.045 * u)
-        return zoom, 10 * math.sin(0.5 * ts + sc.k), 7 * math.sin(0.37 * ts + 2 * sc.k)
+        b, _ = beat(t, 8.0); zoom += 0.012 * b                        # the whole picture thumps on the beat
+        sh = getattr(sc, "shake", None); amp = sh(t) if sh else 0.0
+        ox, oy = shake_cam(amp, t) if amp > 0.2 else (0.0, 0.0)
+        return zoom, 10 * math.sin(0.5 * ts + sc.k) + ox, 7 * math.sin(0.37 * ts + 2 * sc.k) + oy
 
     def panel(self, fx, t, sc):
         """cut-paper sheet sweeping across at each cut: in over 0.14s, fully covering at the cut, out over 0.26s (drawn under the type)"""

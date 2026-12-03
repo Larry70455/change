@@ -80,12 +80,22 @@ def fill(fx, path, c=CORAL, a=1.0, amp=1.4, seed=0, mul=True, off=(0, 0), step=1
     if off != (0, 0): q = xform(q, mat(off[0], off[1]))
     fx.cm.drawPath(q, _paint(c, a, mul=mul))
 
-def piece(fx, path, c=CORAL, a=1.0, seed=0, w=5.0, amp=1.5, shadow=(9, 11), mul=False, off=(3, 3), outline=True, step=14):
-    """a cut-paper piece: hard offset shadow, mis-registered colour fill, ink outline"""
+def piece(fx, path, c=CORAL, a=1.0, seed=0, w=5.0, amp=1.5, shadow=(9, 11), mul=False, off=(3, 3), outline=True, step=14, depth=True):
+    """a cut-paper piece: hard offset shadow, mis-registered colour fill, soft paper lighting, ink outline"""
     if a <= 0.01: return
-    if shadow: fill(fx, xform(path, mat(*shadow)), INK, 0.16 * a, amp, seed, False)
-    fill(fx, path, c, a, amp, seed, mul, off, step)
-    if outline: ink(fx, path, INK, a, w, amp, seed, step)
+    q = wob(path, amp, seed, fx.f, step) if amp else path
+    cv = fx.cm
+    if shadow: cv.drawPath(xform(q, mat(*shadow)), paint(INK, 0.16 * a))
+    qf = xform(q, mat(off[0], off[1])) if off != (0, 0) else q
+    cv.drawPath(qf, paint(c, a, mul=mul))
+    if depth and a > 0.3:
+        bx = q.getBounds(); cv.save(); cv.clipPath(q, skia.ClipOp.kIntersect, True)
+        sh = skia.GradientShader.MakeLinear([(bx.left(), bx.top()), (bx.right(), bx.bottom())], [C4(PAPERW, 0.20 * a), C4(INK, 0.17 * a)])
+        pp = skia.Paint(AntiAlias=True); pp.setShader(sh); cv.drawRect(bx, pp)
+        cv.drawPath(xform(q, mat(-3, -3)), paint(PAPERW, 0.30 * a, 7, fill=False))      # lit rim (top-left)
+        cv.drawPath(xform(q, mat(3.5, 4)), paint(INK, 0.14 * a, 8, fill=False))         # shaded rim (bottom-right)
+        cv.restore()
+    if outline: cv.drawPath(q, paint(INK, a, w, fill=False))
 
 def halftone(fx, clip, c, box, fn, spacing=15, rmax=6.5, ang=30, a=1.0, mul=True):
     """dots whose size follows fn(x,y)->0..1 inside `clip`; box=(x0,y0,x1,y1)"""
@@ -206,3 +216,111 @@ def bubble(fx, x, y, w, h, tail=(0, 0), c=PAPERW, a=1.0, seed=0, r=26, ink_c=INK
     piece(fx, u, c, a, seed, 4.5, 1.2, shadow=(7, 8), mul=False, off=(0, 0))
     return u
 paint = _paint
+
+
+# ------------------------------------------------------------ motion toolkit
+import json, bisect
+_B = json.loads((Path(__file__).resolve().parent.parent / "beats.json").read_text())
+BEATS_T = _B["beats"]; DOWN_T = _B["downbeats"]
+
+def beat(t, k=7.0):
+    """(env 0..1 decaying from the last beat, index). Downbeats hit harder."""
+    i = bisect.bisect_right(BEATS_T, t) - 1
+    if i < 0: return 0.0, 0
+    ph = t - BEATS_T[i]; down = min(abs(d - BEATS_T[i]) for d in DOWN_T[max(0, i // 4 - 2): i // 4 + 3]) < 0.06 if DOWN_T else False
+    return math.exp(-ph * k) * (1.0 if down else 0.6), i
+
+def spr(x, f=13.0, d=5.5):
+    """damped spring 0 -> 1 with overshoot (x in seconds since trigger)"""
+    return 0.0 if x <= 0 else 1 - math.exp(-d * x) * math.cos(f * x)
+
+def sparkle(fx, x, y, r, c=YELLOW, a=1.0, rot=0.0):
+    if a <= 0.01 or r < 1: return
+    p = skia.Path(); n = 4
+    for i in range(2 * n):
+        rr = r if i % 2 == 0 else r * 0.22; ang = rot + math.pi * i / n - math.pi / 2; (p.moveTo if i == 0 else p.lineTo)(x + rr * math.cos(ang), y + rr * math.sin(ang))
+    p.close(); fx.cm.drawPath(p, paint(c, a)); fx.cm.drawPath(p, paint(INK, a, 2.2, fill=False))
+
+def ring(fx, x, y, t0, t, r1=260, c=INK, life=0.7, w=7):
+    age = t - t0
+    if age < 0 or age > life: return
+    k = eo3(age / life); fx.cm.drawPath(wob(circle(x, y, 10 + r1 * k), 2.5, 3, fx.f, 22), paint(c, 1 - k, w * (1 - 0.6 * k), fill=False))
+
+def confetti(fx, x, y, t0, t, n=34, spread=520, life=2.2, seed=1, colors=(CORAL, YELLOW, PAPERW, INK), g=900, size=15, hearts=False):
+    age = t - t0
+    if age < 0 or age > life: return
+    rr = random.Random(seed)
+    for i in range(n):
+        ang = rr.uniform(-math.pi * 0.95, -math.pi * 0.05); v = rr.uniform(0.35, 1.0) * spread; sp = rr.uniform(-9, 9); c = colors[i % len(colors)]; sz = size * rr.uniform(0.7, 1.4)
+        px = x + v * math.cos(ang) * age + 30 * math.sin(age * rr.uniform(2, 5) + i); py = y + v * math.sin(ang) * age + g * age * age * 0.5
+        fl = abs(math.cos(age * sp + i)); al = 1.0 - smooth((age - life * 0.7) / (life * 0.3))
+        fx.cm.save(); fx.cm.translate(px, py); fx.cm.rotate(math.degrees(age * sp * 0.4)); fx.cm.scale(max(fl, 0.12), 1)
+        if hearts: fx.cm.drawPath(xform(heart_path(0, 0, sz * 0.09), mat(0, 0)), paint(c, al))
+        else: fx.cm.drawRect(skia.Rect.MakeXYWH(-sz / 2, -sz / 3, sz, sz * 0.66), paint(c, al))
+        fx.cm.restore()
+
+def heart_path(cx, cy, s=17.0, n=90):
+    pts = []
+    for i in range(n):
+        th = 2 * math.pi * i / n
+        x = 16 * math.sin(th) ** 3; y = 13 * math.cos(th) - 5 * math.cos(2 * th) - 2 * math.cos(3 * th) - math.cos(4 * th)
+        pts.append((cx + s * x, cy - s * y))
+    return P(pts, True)
+
+def shards(path, n, seed):
+    """split a path into n irregular voronoi pieces -> [(path, (cx, cy))]"""
+    rr = random.Random(seed); bd = path.getBounds(); sites = []
+    tries = 0
+    while len(sites) < n and tries < 4000:
+        tries += 1; x = rr.uniform(bd.left(), bd.right()); y = rr.uniform(bd.top(), bd.bottom())
+        if path.contains(x, y) and all(math.hypot(x - sx, y - sy) > 70 for sx, sy in sites): sites.append((x, y))
+    out = []; B = 3000
+    for i, (sx, sy) in enumerate(sites):
+        cur = path
+        for j, (tx, ty) in enumerate(sites):
+            if i == j or cur is None: continue
+            mx, my = (sx + tx) / 2, (sy + ty) / 2; nx, ny = tx - sx, ty - sy; L = math.hypot(nx, ny); nx, ny = nx / L, ny / L; px_, py_ = -ny, nx
+            hp = P([(mx + px_ * B, my + py_ * B), (mx - px_ * B, my - py_ * B), (mx - px_ * B - nx * B, my - py_ * B - ny * B), (mx + px_ * B - nx * B, my + py_ * B - ny * B)], True)
+            cur = skia.Op(cur, hp, skia.PathOp.kIntersect_PathOp)
+        if cur is not None and not cur.isEmpty():
+            b = cur.getBounds(); out.append((cur, ((b.left() + b.right()) / 2, (b.top() + b.bottom()) / 2)))
+    return out
+
+def torn_piece(fx, path, c, a=1.0, seed=0, cx=0.0, cy=0.0, shadow=(9, 11), depth=True):
+    """paper shard with a fibrous white torn rim (a slightly larger white layer peeks out under the colour)"""
+    if a <= 0.01: return
+    cv = fx.cm
+    if shadow: cv.drawPath(xform(path, mat(*shadow)), paint(INK, 0.16 * a))
+    cv.drawPath(wob(path, 2.4, seed, 0, 10), paint(PAPERW, a)); cv.drawPath(wob(path, 2.4, seed, 0, 10), paint(INK, a * 0.9, 3.4, fill=False))
+    inner = xform(wob(path, 4.0, seed + 9, 0, 9), mat(0, 0, 0, 0.955, 0.955, cx, cy))
+    cv.drawPath(inner, paint(c, a))
+    if depth:
+        bx = inner.getBounds(); cv.save(); cv.clipPath(inner, skia.ClipOp.kIntersect, True)
+        sh = skia.GradientShader.MakeLinear([(bx.left(), bx.top()), (bx.right(), bx.bottom())], [C4(PAPERW, 0.22 * a), C4(INK, 0.2 * a)])
+        pp = skia.Paint(AntiAlias=True); pp.setShader(sh); cv.drawRect(bx, pp); cv.restore()
+
+def shake_cam(amp, t):
+    """camera shake offset (dx, dy) on twos"""
+    f = int(t * 12); return (amp * noise1(f * 1.7, 3), amp * noise1(f * 2.3, 8))
+
+class Shard:
+    """a torn-paper piece with cached rough outlines; draw() takes a matrix so it can fly around cheaply"""
+    def __init__(self, path, cen, seed):
+        self.c = cen; self.rim = wob(path, 2.4, seed, 0, 10); self.inn = xform(wob(path, 4.0, seed + 9, 0, 9), mat(0, 0, 0, 0.955, 0.955, cen[0], cen[1]))
+        self.seed = seed
+    def draw(self, fx, col, a, m, shadow=(9, 11), depth=True, halftone_c=None):
+        if a <= 0.01: return
+        rim = xform(self.rim, m); inn = xform(self.inn, m); cv = fx.cm
+        if shadow: cv.drawPath(xform(rim, mat(*shadow)), paint(INK, 0.16 * a))
+        cv.drawPath(rim, paint(PAPERW, a)); cv.drawPath(rim, paint(INK, 0.9 * a, 3.4, fill=False)); cv.drawPath(inn, paint(col, a))
+        if depth:
+            bx = inn.getBounds(); cv.save(); cv.clipPath(inn, skia.ClipOp.kIntersect, True)
+            sh = skia.GradientShader.MakeLinear([(bx.left(), bx.top()), (bx.right(), bx.bottom())], [C4(PAPERW, 0.22 * a), C4(INK, 0.2 * a)])
+            pp = skia.Paint(AntiAlias=True); pp.setShader(sh); cv.drawRect(bx, pp)
+            if halftone_c is not None:
+                cx_, cy_ = (bx.left() + bx.right()) / 2, (bx.top() + bx.bottom()) / 2
+                for i in range(-8, 9):
+                    for j in range(-8, 9):
+                        x = cx_ + i * 15 + (j % 2) * 7; y = cy_ + j * 13
+                        if bx.left() < x < bx.right() and bx.top() < y < bx.bottom(): cv.drawCircle(x, y, 2.2 + 1.8 * ((x - bx.left()) / max(bx.width(), 1)), paint(halftone_c, 0.5 * a))
+            cv.restore()
