@@ -113,6 +113,16 @@ class Timeline:
         self.sec_start[0] = (0.0, "INTRO / VERSE 1")
         self.sec_start.append((self.cuts[-1] if False else TIM[44]["words"][0]["start"] - 0.2, "OUTRO"))
 
+    def blue_state(self, t):
+        """(k, dim): how far the artwork's amber has turned blue. Starts when "blue" is sung, holds through the next two scenes, eases back to amber."""
+        k, dim = 0.0, 1.0
+        for li, dimmed in BLUE_LINES.items():
+            L = self.lines[li]; t_on = L.words[L.blue_i]["start"]; s = L.scene
+            t_off = self.cuts[min(s + 3, len(self.cuts) - 1)]
+            kk = smooth(prog(t, t_on + 0.05, t_on + 0.5)) * (1 - smooth(prog(t, t_off, t_off + 1.8)))
+            if kk > k: k = kk; dim = 0.62 if dimmed else 1.0
+        return k, dim
+
     def scene_at(self, t):
         k = bisect.bisect_right(self.cuts, t) - 1
         return self.scenes[max(k, 0)]
@@ -147,9 +157,13 @@ class Renderer:
         self.draw_world(t, sc, 0)
         # ---- art with slow camera: drift / push-in / roll
         zoom, roll, dx, dy = self.cam_params(t, sc)
+        mask = "art" not in fx.mute and not getattr(sc, "nomask", False)
+        bk, bdim = self.tl.blue_state(t)
+        if mask: soft_clip_begin(fx, bk, bdim)
         fx.cam(AC[0], AC[1], zoom, roll, dx, dy)
         if "art" not in fx.mute: sc.draw(fx, t)
         fx.pop()
+        if mask: soft_clip_end(fx)
         self.hud(fx, t, sc)
         # ---- text, half-strength camera (parallax)
         fx.cam(*self.text_cam(t))

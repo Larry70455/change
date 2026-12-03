@@ -108,7 +108,10 @@ def onset(n=10, seed=2):
 
 def bluecheck():
     """'blue' (#3A7BFF) must be the only blue in the video: find blue-dominant pixels in frames where the word is not on screen."""
-    sing = [(l["words"][i]["start"], l["words"][i]["end"] + 3.2) for li, l in enumerate(TIM) if li in build.BLUE_LINES for i, w in enumerate(l["words"]) if w["w"].lower().startswith("blue")]
+    tl = build.Timeline(); sing = []
+    for li in build.BLUE_LINES:
+        L = tl.lines[li]; t_on = L.words[L.blue_i]["start"]
+        sing.append((t_on, tl.cuts[min(L.scene + 3, len(tl.cuts) - 1)] + 1.9))
     hits, onscreen = [], 0
     for i in range(0, 5310, 6):
         t = i / FPS; img = frame(t).astype(int)
@@ -116,7 +119,7 @@ def bluecheck():
         n = int(m.sum()); wordon = any(a - 0.1 <= t <= b for a, b in sing)
         if wordon: onscreen += 1
         elif n > 25: hits.append((round(t, 2), n))
-    say(f"blue audit (every 6th frame, {5310//6} frames): stray blue-dominant pixels in {len(hits)} frames outside the word's window {hits[:8]}; the word itself is blue on {onscreen} sampled frames")
+    say(f"blue audit (every 6th frame, {5310//6} frames): stray blue-dominant pixels in {len(hits)} frames outside the blue-shift windows {hits[:8]}; the word itself is blue on {onscreen} sampled frames")
 
 TIM = build.TIM
 if __name__ == "__main__":

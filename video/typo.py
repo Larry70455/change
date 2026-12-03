@@ -2,14 +2,14 @@
 import math
 from lib import *
 
-BOX_X0, BOX_X1 = 70, 870        # text column: right edge 870 < safe 940
-BOX_CY, BOX_H = 440, 560        # text block sits in the upper third (y 160..720)
+BOX_X0, BOX_X1 = 100, 860        # text column: right edge 870 < safe 940
+BOX_CY, BOX_H = 470, 490        # text block sits in the upper third (y 160..720)
 
 TREAT = {   # face, sizes to try (largest first), line-height, upper-case, wrap width
-    "sans":    dict(face="sans",  sizes=range(112, 52, -4), lh=1.10, upper=True,  maxw=780),
-    "block3d": dict(face="sans",  sizes=range(136, 60, -4), lh=1.22, upper=True,  maxw=760),
+    "sans":    dict(face="sans",  sizes=range(112, 52, -4), lh=1.10, upper=True,  maxw=740),
+    "block3d": dict(face="sans",  sizes=range(136, 60, -4), lh=1.22, upper=True,  maxw=720),
     "mono":    dict(face="mono",  sizes=range(58, 28, -2),  lh=1.55, upper=False, maxw=740),
-    "serif":   dict(face="serif", sizes=range(124, 50, -4), lh=1.12, upper=False, maxw=780),
+    "serif":   dict(face="serif", sizes=range(124, 50, -4), lh=1.12, upper=False, maxw=740),
 }
 
 def norm(w): return w.lower().strip(",.:;!?\"'“”")
@@ -86,14 +86,18 @@ class LineText:
         """(rgb, alpha, glow) for word i at `age` seconds after its onset."""
         w = self.words[i]
         if i == self.blue_i:
-            hold = dur + (0.5 if self.blue_dim else 0.9)
-            u = smooth((age - hold) / (0.9 if self.blue_dim else 1.4))
+            hold, span = self.blue_timing(dur)
+            u = smooth((age - hold) / span)
             base = BLUE if not self.blue_dim else mixc(BG, BLUE, 0.62)
             return mixc(base, AMBER, u), 1.0, 0.95 * (0.55 if self.blue_dim else 1.0) * (1 - 0.3*u)
         if i == self.key_i: return AMBER, 1.0, 1.0
         a = lerp(1.0, 0.82, smooth((age - dur) / 0.6))
         c = mixc(WHITE, (225, 225, 228), smooth(age / 0.4))
         return c, a, 0.30 * math.exp(-age * 6.0)
+
+    def blue_timing(self, dur):
+        """seconds blue is held (from onset), and the length of the blue -> amber cross-fade"""
+        return (dur + (0.5 if self.blue_dim else 0.9), 0.9 if self.blue_dim else 1.4)
 
     def draw(self, fx, t, fade=1.0, hook=None, bar=0.0):
         if "text" in fx.mute or fade <= 0.003: return

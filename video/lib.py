@@ -213,11 +213,36 @@ def hud_scene(fx, t, sc, beat_n):
     L, T, R, B = 70, 780, 880, 1500
     for cx, cy, sx, sy in ((L, T, 1, 1), (R, T, -1, 1), (L, B, 1, -1), (R, B, -1, -1)):
         ln(fx, P([(cx, cy + 34*sy), (cx, cy), (cx + 34*sx, cy)]), WHITE, 0.3, 1.6, glow=0)
-    # labels
+    # scene readouts live in the header (never over the artwork)
     tags = [("SCN", sc.label or sc.name.upper()), ("T", f"{t:07.3f}s")] + sc.tags(t)
-    for i, (k, v) in enumerate(tags[:7]):
-        txt(fx, f"{k} {v}", R - 6, T + 62 + i*26, "mono", 18, WHITE, 0.34, "r")
+    for i, (k, v) in enumerate(tags[:6]):
+        col, row = divmod(i, 2)
+        txt(fx, f"{k} {v}", 70 if col == 0 else 880, 172 + row * 22, "mono", 15, WHITE, 0.34, "l" if col == 0 else "r") if col < 2 else None
+        if col == 1: pass
     txt(fx, "+", L + 6, T + 62, "mono", 18, AMBER, 0.5)
+
+def soft_clip_begin(fx, k=0.0, dim=1.0):
+    """Open the art layer. k (0..1) cross-fades the layer's amber to blue (R/B swap: #FF8A2A -> #2A8AFF ~ #3A7BFF); dim scales brightness."""
+    p = None
+    if k > 0.002:
+        r = (1 - k) * 1.0; b = k * 1.0
+        mat20 = [r + 0, 0, b, 0, 0,    0, 1, 0, 0, 0,    b, 0, r, 0, 0,    0, 0, 0, 1, 0]
+        if dim != 1.0:
+            f = 1 - (1 - dim) * k
+            mat20 = [mat20[0] * f, 0, mat20[2] * f, 0, 0, 0, f, 0, 0, 0, mat20[10] * f, 0, mat20[12] * f, 0, 0, 0, 0, 0, 1, 0]
+        p = skia.Paint(); p.setColorFilter(skia.ColorFilters.Matrix(mat20))
+    fx.cm.saveLayer(None, p); fx.cg.saveLayer(None, p)
+
+def soft_clip_end(fx, x0=40, x1=900, y0=775, y1=1535, fade=46):
+    """Fade the art out toward the edges of the art field so nothing hard-clips or spills into the type zone."""
+    for cv in (fx.cm, fx.cg):
+        for vertical in (True, False):
+            lo, hi = (y0, y1) if vertical else (x0, x1)
+            f = fade / (hi - lo); cols = [skia.Color4f(0, 0, 0, a) for a in (0, 1, 1, 0)]
+            pts = [(0, lo), (0, hi)] if vertical else [(lo, 0), (hi, 0)]
+            p = skia.Paint(); p.setShader(skia.GradientShader.MakeLinear(pts, cols, [0, f, 1 - f, 1])); p.setBlendMode(skia.BlendMode.kDstIn)
+            cv.drawRect(skia.Rect.MakeLTRB(-50, -50, W + 50, H + 50), p)
+        cv.restore()
 
 # ---------------------------------------------------------------- reusable line-art
 def draw_clock(fx, cx, cy, r, hour_deg, min_deg, a=1.0, tilt=(0.0, 0.0), sec_deg=None, hot=1.0, numerals=True, ticks=60):

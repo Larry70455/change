@@ -2,7 +2,7 @@
 from lib import *
 
 class Outro(Scene):
-    name = "outro"; label = "SUNRISE"
+    name = "outro"; label = "SUNRISE"; nomask = True
     def minutes(self, t):
         u = t - self.start; T = 14.0
         # accelerating, then easing: minutes after 02:30

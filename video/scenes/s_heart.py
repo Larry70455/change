@@ -34,6 +34,7 @@ class Heart(Scene):
         if v == 2: return 0.35 * (1 - eo3(prog(t, self.start, self.wt("over", default=self.start + 1.5))))
         return 1 - eio(prog(t, self.t_a, self.assembled))
     def draw(self, fx, t):
+        if self.variant == 1: return self.strings(fx, t)
         v = self.variant; cx, cy = 470, 1130 + 0 * v
         tilt = [0.0, 0.0, 0.0][v]
         p = self.p(t); pulse = 1 + 0.03 * math.sin(t * 6) * (1 - p)
@@ -59,6 +60,29 @@ class Heart(Scene):
             ln(fx, xform(self.heart, mat(cx, cy, 0, 1.0 + 0.04 * (1 - done), 1.0 + 0.04 * (1 - done), 0, -20)), WHITE, 0.4, 1.5, glow=0.2)
         # scan ring around it
         ln(fx, arc(cx, cy - 10, 290 + 12 * math.sin(t * 2), t * 50, t * 50 + 70, 20), WHITE, 0.3, 1.5, glow=0.2)
+    def strings(self, fx, t):
+        """chorus 2: a heart made of thread - a tangled scribble that pulls itself into a string-art heart"""
+        n = 84; cx, cy = 470, 1150; S = 15.0
+        pts = []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            pts.append((cx + 16 * math.sin(a) ** 3 * S, cy - 20 - (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) * S))
+        r = random.Random(33); off = [(r.uniform(-260, 260), r.uniform(-240, 240)) for _ in range(n)]
+        p = self.p(t); e = p * p * (3 - 2 * p)
+        pos = [(x + ox * e + 18 * math.sin(t * 3 + i) * e, y + oy * e + 18 * math.cos(t * 2.6 + i) * e) for i, ((x, y), (ox, oy)) in enumerate(zip(pts, off))]
+        d = eo3(prog(t, self.start, self.start + 0.8))
+        k = 21
+        for i in range(n):
+            a, b = pos[i], pos[(i + k) % n]
+            ln(fx, seg(a[0], a[1], b[0], b[1]), AMBER if i % 4 == 0 else WHITE, (0.3 if i % 4 == 0 else 0.16) * d * (1 - 0.55 * e), 1.3, glow=(0.3 if i % 4 == 0 else 0) * (1 - e))
+        ln(fx, P(pos + [pos[0]]), AMBER, 0.95 * d * (1 - 0.35 * e), 3.0, glow=0.9 * (1 - 0.75 * e))
+        for i in range(0, n, 3): dot(fx, pos[i][0], pos[i][1], 3.2, WHITE, 0.9 * d * (0.5 + 0.5 * math.sin(t * 4 + i) ** 2), 0.8)
+        done = prog(t, self.assembled, self.assembled + 0.8)
+        if 0 < done < 1:
+            ln(fx, circle(cx, cy - 20, 230 + 260 * done), AMBER, 0.6 * (1 - done), 2.6, glow=1.2); sparks(fx, cx, cy - 20, self.assembled, t, n=24, speed=460, life=0.8, seed=21)
+        if done >= 1:
+            pulse = 0.5 + 0.5 * math.sin(t * 3); ln(fx, P(pos + [pos[0]]), AMBER, 0.25 + 0.25 * pulse, 6, glow=1.2)
+
     def word_fx(self, li, wi, w, t):
         if self.variant == 2 or wi != 2: return None
         a = prog(t, w["start"], w["start"] + 0.5); tau = max(t - (w["start"] + 0.5), 0)

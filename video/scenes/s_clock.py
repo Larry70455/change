@@ -27,19 +27,61 @@ class ClockScene(Scene):
             # line 1: clock; line 2: glass tips
             t2 = self.line_t(self.lines[1]) if len(self.lines) > 1 else self.end
             k = smooth(prog(t, t2 - 0.1, t2 + 0.5))
-            cx, cy, r = lerp(AC[0], 300, k), lerp(1040, 1010, k), lerp(285, 175, k)
+            cx, cy, r = lerp(AC[0], 300, k), lerp(1090, 1050, k), lerp(280, 175, k)
             draw_clock(fx, cx, cy, r, h, m, a=lerp(1, 0.55, k), tilt=(0.0, 0.0), hot=1 - 0.4*k)
             self.readout(fx, t, "01:15 AM", 470, 1385)
             if k > 0: self.glass(fx, t, t2, 600, 1090)
         else:
+            if self.mode == "230b": return self.digital(fx, t)
             tilt = {"230a": (0.0, 0.0), "230b": (0.55, -0.45), "230c": (-0.2, 0.35)}[self.mode]
             tilt = (tilt[0] + 0.05*math.sin(t*0.6), tilt[1] + 0.06*math.sin(t*0.45))
-            draw_clock(fx, AC[0], 1055, 305, h, m, tilt=tilt, hot=1.0 if self.mode != "230c" else 0.85)
+            draw_clock(fx, AC[0], 1095, 285, h, m, tilt=tilt, hot=1.0 if self.mode != "230c" else 0.85)
             ts = self.wt("two", li=self.lines[0])
             if t > ts and t < ts + 0.8:
                 for i in range(3):
-                    ln(fx, circle(AC[0], 1055, 305 + (t - ts) * 420 + i*30), AMBER, 0.5 * (1 - (t - ts)/0.8) / (i+1), 2, glow=1)
+                    ln(fx, circle(AC[0], 1095, 285 + (t - ts) * 330 + i*26), AMBER, 0.5 * (1 - (t - ts)/0.8) / (i+1), 2, glow=1)
             self.readout(fx, t, "02:30 AM" if t >= ts else "01:15 AM", 470, 1425)
+
+    SEG = {"0": "abcdef", "1": "bc", "2": "abdeg", "3": "abcdg", "4": "bcfg", "5": "acdfg", "6": "acdefg", "7": "abc", "8": "abcdefg", "9": "abcfg"}
+
+    def seg_path(self, s, x, y, w, h, th):
+        hh = h / 2
+        def hz(yy): return P([(x + th * .9, yy + th / 2), (x + th * 1.4, yy), (x + w - th * 1.4, yy), (x + w - th * .9, yy + th / 2), (x + w - th * 1.4, yy + th), (x + th * 1.4, yy + th)], True)
+        def vt(xx, y0): return P([(xx + th / 2, y0 + th * .9), (xx + th, y0 + th * 1.4), (xx + th, y0 + hh - th * 1.4), (xx + th / 2, y0 + hh - th * .9), (xx, y0 + hh - th * 1.4), (xx, y0 + th * 1.4)], True)
+        return {"a": hz(y), "g": hz(y + hh - th / 2), "d": hz(y + h - th), "f": vt(x, y), "b": vt(x + w - th, y), "e": vt(x, y + hh), "c": vt(x + w - th, y + hh)}[s]
+
+    def digital(self, fx, t):
+        """chorus 2: a big 7-segment readout + minute ruler instead of an analog dial"""
+        ts = self.wt("two", li=self.lines[0]); u = t - self.start
+        flick = ts <= t < ts + 0.28
+        shown = "0230" if (t >= ts and not (flick and int(t * 40) % 2)) else "0115"
+        d = eo3(prog(u, 0, 0.6)); dw, dh, th, gap = 128, 250, 24, 26
+        x0 = 142; y0 = 880
+        xs = [x0, x0 + dw + gap, x0 + 2 * (dw + gap) + 50, x0 + 3 * (dw + gap) + 50]
+        fresh = prog(t, ts, ts + 0.6)
+        for ch, x in zip(shown, xs):
+            on = self.SEG[ch]
+            for sname in "abcdefg":
+                pth = self.seg_path(sname, x, y0, dw, dh, th)
+                if sname in on:
+                    hot = mixc(WHITE, AMBER, smooth(fresh)) if t >= ts else AMBER
+                    fillp(fx, pth, hot, 0.9 * d, glow=0.9); ln(fx, pth, hot, 0.9 * d, 1.6, glow=0.5)
+                else: fillp(fx, pth, WHITE, 0.05 * d)
+        if int(t * 1.6) % 2 == 0 or t < ts:
+            for yy in (y0 + dh * .3, y0 + dh * .7): dot(fx, x0 + 2 * dw + gap * 1.6 + 25, yy, 9, AMBER, 0.95 * d, 1.0)
+        txt(fx, "AM", x0 + 3 * (dw + gap) + 50 + dw - 4, y0 + dh + 44, "mono", 30, AMBER, 0.9 * d, "r", glow=0.6)
+        txt(fx, "ALARM 02:30 ●", x0, y0 + dh + 44, "mono", 22, WHITE, 0.55 * d)
+        # minute ruler with a playhead that snaps from 15 to 30
+        ry = 1300; ln(fx, seg(100, ry, 840, ry), WHITE, 0.5 * d, 1.8, glow=0)
+        for i in range(0, 61):
+            xx = lerp(100, 840, i / 60); big = i % 15 == 0
+            ln(fx, seg(xx, ry, xx, ry + (26 if big else 12 if i % 5 == 0 else 6)), AMBER if big else WHITE, (0.9 if big else 0.4) * d, 2 if big else 1.2, glow=0.4 if big else 0)
+            if big: txt(fx, str(i), xx, ry + 58, "mono", 20, WHITE, 0.6 * d, "c")
+        pos = 15 + 15 * eelastic(prog(t, ts, ts + 0.6)) if t >= ts else 15 + (t - self.start) * 0.12
+        px = lerp(100, 840, pos / 60)
+        ln(fx, P([(px - 14, ry - 34), (px + 14, ry - 34), (px, ry - 6)], True), AMBER, 1.0 * d, 2.4, glow=1.0); fillp(fx, P([(px - 14, ry - 34), (px + 14, ry - 34), (px, ry - 6)], True), AMBER, 0.6 * d, glow=0.8)
+        if 0 <= t - ts < 0.8:
+            for i in range(3): ln(fx, rect(x0 - 10 - i * 14 * (t - ts) * 4, y0 - 10 - i * 14 * (t - ts) * 4, 4 * (dw + gap) + 70 + i * 28 * (t - ts) * 4, dh + 20 + i * 28 * (t - ts) * 4), AMBER, 0.4 * (1 - (t - ts) / 0.8) / (i + 1), 2, glow=1)
 
     def readout(self, fx, t, s, x, y):
         """terminal readout panel with blinking cursor"""

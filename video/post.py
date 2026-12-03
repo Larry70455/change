@@ -31,7 +31,8 @@ class Post:
         if kind == "whip":
             L = int(150 * env) | 1
             img = cv2.blur(img, (max(L, 3), 1))
-            img = np.roll(img, int((-1 if u < 0 else 1) * 220 * env * (1 - abs(u)) ), axis=1)
+            sh = float((-1 if u < 0 else 1) * 220 * env * (1 - abs(u)))
+            img = cv2.warpAffine(img, np.float32([[1, 0, sh], [0, 1, 0]]), (self.w, self.h), borderMode=cv2.BORDER_REPLICATE)
         if kind in ("rgb", "glitch", "whip"):
             d = int((38 if kind == "rgb" else 16) * env)
             if d:   # warm ghost copies (amber / red) added on top: an RGB-split look that can never produce blue

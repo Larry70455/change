@@ -25,6 +25,9 @@ class Intro(Scene):
             ang = math.radians(deg - 90)
             ln(fx, seg(cx, cy, cx + L*math.cos(ang), cy + L*math.sin(ang)), c, 0.95*a, wd, glow=0.8)
         dot(fx, cx, cy, 9, AMBER, a, 0.8)
+
+    def front(self, fx, t):
+        u = t - self.start
         # title (serif, centred in the text zone) fades up; mono sub-line types
         ta = smooth(prog(u, 1.2, 3.4)) * (1 - smooth(prog(t, self.end - 0.9, self.end - 0.2)))
         for s, y, size, face, c, al in (("Half", 380, 150, "serif", WHITE, 0.96), ("Past Two", 530, 150, "serif", AMBER, 1.0)):

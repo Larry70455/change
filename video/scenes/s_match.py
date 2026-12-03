@@ -5,7 +5,7 @@ def flame(fx, x, y, s, t, a=1.0, seed=0):
     """layered teardrop flames, base at (x,y), height ~ 250*s"""
     if s <= 0.01: return
     for k, (hk, wk, c, al, wd) in enumerate(((1.0, 1.0, AMBER, 0.95, 3.4), (0.72, 0.68, AMBER, 0.75, 2.4), (0.45, 0.4, WHITE, 0.85, 2.0))):
-        h = 340 * s * hk * (1 + 0.06 * noise1(t * 7 + k, seed)); w = 82 * s * wk
+        h = 290 * s * hk * (1 + 0.06 * noise1(t * 7 + k, seed)); w = 70 * s * wk
         sway = 16 * s * noise1(t * 4.5 + k * 2, seed + 1) * hk; tipx = x + sway
         p = skia.Path(); p.moveTo(x, y)
         p.cubicTo(x - w * 1.25, y - h * 0.25, x - w * 0.55, y - h * 0.68, tipx, y - h)
@@ -22,7 +22,7 @@ class Match(Scene):
         if t < self.t_sweep0: return (520, 1330)
         if t < self.t_sweep1:
             x = lerp(520, 800, eio(prog(t, self.t_sweep0, self.t_sweep1))); return (x, 1385 - 6 * math.sin(t * 40))
-        e = eo3(prog(t, self.t_sweep1, self.t_sweep1 + 0.9)); return (lerp(800, 540, e), lerp(1385, 1090, e))
+        e = eo3(prog(t, self.t_sweep1, self.t_sweep1 + 0.9)); return (lerp(800, 540, e), lerp(1385, 1150, e))
     def draw(self, fx, t):
         # matchbook striker (lower right) with hatch texture
         sx0, sy0, sw, sh = 610, 1340, 260, 120
